@@ -33,7 +33,7 @@ class ComparisonService:
             st = c["status"]
             if st in criteria_summary:
                 criteria_summary[st] += 1
-            if c["required"]:
+            if bool(c["required"]):
                 criteria_summary["required_total"] += 1
                 if st == "passed":
                     criteria_summary["required_passed"] += 1
