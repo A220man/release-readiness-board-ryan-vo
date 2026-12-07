@@ -149,8 +149,9 @@ class ComparisonService:
                     "status_a": ca["status"],
                     "status_b": cb["status"],
                     "required": bool(ca.get("required", False)),
-                    "changed": ca["status"] != cb["status"]
-                    or bool(ca.get("required", False)) != bool(cb.get("required", False)),
+                    "changed": (ca["status"] != cb["status"])
+                    or (bool(ca.get("required", False)) != bool(cb.get("required", False)))
+
                 })
             elif ca:
                 criteria_delta.append({
@@ -187,7 +188,7 @@ class ComparisonService:
                     "severity_b": bb["severity"],
                     "status_a": ba["status"],
                     "status_b": bb["status"],
-                    "changed": ba["status"] != bb["status"] or ba["severity"] != bb["severity"],
+                    "changed": (ba["status"] != bb["status"]) or (ba["severity"] != bb["severity"]),
                 })
             elif ba:
                 blocker_changes.append({

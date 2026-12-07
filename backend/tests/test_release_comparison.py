@@ -166,3 +166,59 @@ def test_api_comparison_different_criteria(client):
     assert b_criterion["status_a"] == "missing", f"Expected status_a='missing', got {b_criterion['status_a']!r}"
     assert b_criterion["status_b"] is not None, "Expected status_b to be set"
     assert b_criterion["changed"] is True, "Expected changed=True for criterion only in release B"
+@pytest.mark.asyncio
+async def test_compare_releases_same_criteria_no_change(manager):
+    """Test comparison when both releases have identical criteria."""
+    async with manager.get_connection() as db:
+        from app.services.release_service import ReleaseService
+        from app.services.criteria_service import CriteriaService
+        from app.services.blocker_service import BlockerService
+        svc = ReleaseService(db)
+        criteria_svc = CriteriaService(db)
+        blocker_svc = BlockerService(db)
+
+        r1 = await svc.create_release(
+            {"name": "Alpha", "version": "1.0.0", "description": "First release"},
+            "analyst", "reviewer"
+        )
+        r2 = await svc.create_release(
+            {"name": "Beta", "version": "2.0.0", "description": "Second release"},
+            "analyst", "reviewer"
+        )
+
+        # Add the SAME criterion to both releases with same required status
+        await criteria_svc.add_criterion({
+            "release_id": r1["id"], "name": "Security", "category": "security", "required": True
+        }, "analyst")
+        await criteria_svc.add_criterion({
+            "release_id": r2["id"], "name": "Security", "category": "security", "required": True
+        }, "analyst")
+
+        # Review the criterion in r1 as passed
+        criteria_r1 = await criteria_svc.list_criteria(r1["id"])
+        sec_c1 = criteria_r1[0]
+        await criteria_svc.update_criterion(sec_c1["id"], {"evidence": "Security tests pass"}, "analyst")
+        await criteria_svc.review_criterion(sec_c1["id"], "analyst", "passed", "analyst")
+
+        # Review the SAME criterion in r2 as passed (identical)
+        criteria_r2 = await criteria_svc.list_criteria(r2["id"])
+        sec_c2 = criteria_r2[0]
+        await criteria_svc.update_criterion(sec_c2["id"], {"evidence": "Security tests pass"}, "analyst")
+        await criteria_svc.review_criterion(sec_c2["id"], "analyst", "passed", "analyst")
+
+        comp_svc = ComparisonService(db)
+        result = await comp_svc.compare_releases(r1["id"], r2["id"])
+
+        assert result is not None
+        assert result["release_a"]["name"] == "Alpha"
+        assert result["release_b"]["name"] == "Beta"
+        # Should have exactly 1 criteria (Security) in the delta
+        assert len(result["criteria_delta"]) == 1
+        # The changed field should be False since both are identical
+        security_delta = next(c for c in result["criteria_delta"] if c["name"] == "Security")
+        assert security_delta["changed"] is False, \
+            f"Expected changed=False for identical criteria, got {security_delta['changed']}"
+        assert security_delta["status_a"] == "passed"
+        assert security_delta["status_b"] == "passed"
+        assert security_delta["required"] is True
+
