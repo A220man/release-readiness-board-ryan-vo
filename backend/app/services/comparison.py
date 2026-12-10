@@ -30,10 +30,10 @@ class ComparisonService:
             "required_passed": 0,
         }
         for c in criteria:
-            st = c["status"]
+            st = c.get("status", "pending")
             if st in criteria_summary:
                 criteria_summary[st] += 1
-            if bool(c["required"]):
+            if bool(c.get("required", False)):
                 criteria_summary["required_total"] += 1
                 if st == "passed":
                     criteria_summary["required_passed"] += 1
@@ -52,7 +52,7 @@ class ComparisonService:
             "high": 0,
         }
         for b in blockers:
-            bst = b["status"]
+            bst = b.get("status", "open")
             if bst in blocker_summary:
                 blocker_summary[bst] += 1
             sev = b["severity"]
