@@ -222,3 +222,28 @@ async def test_compare_releases_same_criteria_no_change(manager):
         assert security_delta["status_b"] == "passed"
         assert security_delta["required"] is True
 
+
+def test_api_comparison_no_criteria(client):
+    """Test comparison API with releases that have no criteria."""
+    login(client, "analyst")
+    r1 = client.post("/api/releases/", json={"name": "Alpha", "version": "1.0.0"}).json()
+    r2 = client.post("/api/releases/", json={"name": "Beta", "version": "2.0.0"}).json()
+    
+    # Compare releases without adding any criteria
+    resp = client.get(f"/api/releases/comparison/compare?a={r1['id']}&b={r2['id']}")
+    assert resp.status_code == 200, resp.text
+    comparison = resp.json()
+    
+    # Verify comparison structure
+    assert "release_a" in comparison
+    assert "release_b" in comparison
+    assert "criteria_delta" in comparison
+    assert "blocker_changes" in comparison
+    assert "approval_diff" in comparison
+    assert "risk_delta" in comparison
+    
+    # Verify criteria delta is empty when no criteria exist
+    criteria_delta = comparison["criteria_delta"]
+    assert len(criteria_delta) == 0, f"Expected empty criteria_delta, got {criteria_delta}"
+    assert comparison["release_a"]["criteria_summary"]["total"] == 0
+    assert comparison["release_b"]["criteria_summary"]["total"] == 0
