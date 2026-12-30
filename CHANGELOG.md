@@ -1,6 +1,14 @@
 # Changelog
 
+## 1.17.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.16.0 — work-in-progress checkpoint
+
+## 1.16.1 — work-in-progress checkpoint
+
+- Fix criteria_summary status tracking bug in `backend/app/services/comparison.py`: Added `"unknown": 0` field to capture criteria with statuses outside the expected set (`passed`, `failed`, `pending`, `in_progress`, `waived`). Added `else: criteria_summary["unknown"] += 1` branch to ensure sum of status counters equals `total`, preventing silent data loss when criteria have unexpected status values.
 
 Partial code published for continued development. Known issues: STATUS.md.
 
