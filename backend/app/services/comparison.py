@@ -21,6 +21,7 @@ class ComparisonService:
         criteria = release.get("criteria", [])
         criteria_summary = {
             "total": len(criteria),
+            "unknown": 0,
             "passed": 0,
             "failed": 0,
             "pending": 0,
@@ -33,6 +34,8 @@ class ComparisonService:
             st = c.get("status", "pending")
             if st in criteria_summary:
                 criteria_summary[st] += 1
+            else:
+                criteria_summary["unknown"] += 1
             if bool(c.get("required", False)):
                 criteria_summary["required_total"] += 1
                 if st == "passed":
